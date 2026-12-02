@@ -5,7 +5,9 @@ fra Rejseplanen API 2.0 og gemmer dem i Supabase. Det bruger kun Pythons standar
 
 ## Opsætning på Raspberry Pi
 
-1. Supabase (SQL Editor): ny tabel → kør `supabase_schema.sql`.
+1. Supabase (SQL Editor): kør `supabase_schema.sql`. Den opretter tabellen i skemaet `rejseplanen`,
+   så den kan dele projekt med andre apps. Tilføj derefter `rejseplanen` under Exposed schemas
+   i projektets Data API-indstillinger.
 2. Kopiér filerne til Pi'en. Scriptet læser selv `.env` i sin egen mappe:
    ```
    mkdir -p ~/forsinkelser && cp forsinkelser.py ~/forsinkelser/
@@ -35,3 +37,4 @@ fra Rejseplanen API 2.0 og gemmer dem i Supabase. Det bruger kun Pythons standar
 - Ca. 10 API-kald pr. morgen, langt under grænsen på 50.000 om måneden.
 - Bagudrettet: `python3 forsinkelser.py --date 2026-11-19` (virker kun, så længe Rejseplanen har dagens data).
 - Hvis tabellen hedder noget andet end `train_delays`, så sæt `SUPABASE_TABLE`.
+- `SUPABASE_SCHEMA` angiver skemaet. Uden den bruges `rejseplanen`.

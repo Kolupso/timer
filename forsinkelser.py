@@ -10,6 +10,7 @@ Miljøvariabler (lægges i .env i samme mappe som scriptet, se README.md):
   SUPABASE_URL               fx https://abcd1234.supabase.co (påkrævet)
   SUPABASE_KEY               service_role-nøglen (påkrævet, holdes hemmelig)
   SUPABASE_TABLE             tabelnavn (standard: train_delays)
+  SUPABASE_SCHEMA            Postgres-skema, tabellen ligger i (standard: rejseplanen)
   REJSEPLANEN_BASE_URL       API-roden (standard: https://www.rejseplan.dk/api)
   FROM_STOP_ID / TO_STOP_ID  stop-id'er, hvis navneopslaget skal springes over
   FROM_STOP_NAME             standard: "Roskilde St."
@@ -213,6 +214,7 @@ def build_rows(service_date: date, from_id: str, to_id: str, to_name: str,
 
 def upsert(rows: list[dict]) -> None:
     table = os.environ.get("SUPABASE_TABLE", "train_delays")
+    schema = os.environ.get("SUPABASE_SCHEMA", "rejseplanen")
     url = (os.environ["SUPABASE_URL"].rstrip("/") + f"/rest/v1/{table}"
            + "?on_conflict=service_date,train_number")
     key = os.environ["SUPABASE_KEY"]
@@ -222,11 +224,12 @@ def upsert(rows: list[dict]) -> None:
             "apikey": key,
             "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
+            "Content-Profile": schema,  # fortæller Supabase, hvilket skema tabellen ligger i
             "Prefer": "resolution=merge-duplicates,return=minimal",
         })
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
-            log(f"Supabase: {len(rows)} rækker gemt (HTTP {resp.status})")
+            log(f"Supabase: {len(rows)} rækker gemt i {schema}.{table} (HTTP {resp.status})")
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Supabase svarede {e.code}: {e.read().decode('utf-8', 'replace')[:1000]}")
 

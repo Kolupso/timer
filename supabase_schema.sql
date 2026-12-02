@@ -1,7 +1,11 @@
--- Kør én gang i Supabase SQL Editor for at oprette tabellen, som forsinkelser.py skriver til.
--- (Findes tabellen allerede med de gamle _valby-kolonner, så kør rename_columns.sql i stedet.)
+-- Kør én gang i Supabase SQL Editor.
+-- Tabellen ligger i sit eget skema, så den ikke støder sammen med andre apps' tabeller
+-- i samme Supabase-projekt.
+-- Bagefter: tilføj "rejseplanen" under Exposed schemas i projektets Data API-indstillinger.
 
-create table if not exists train_delays (
+create schema if not exists rejseplanen;
+
+create table if not exists rejseplanen.train_delays (
     service_date date not null,
     train_number text not null,
     train_name text not null,
@@ -16,6 +20,10 @@ create table if not exists train_delays (
     primary key (service_date, train_number)
 );
 
--- Spærrer for adgang med den offentlige anon-nøgle. Scriptet skriver med
--- service_role-nøglen, som går uden om RLS.
-alter table train_delays enable row level security;
+-- Spærrer for adgang med den offentlige anon-nøgle.
+alter table rejseplanen.train_delays enable row level security;
+
+-- Et nyt skema får ingen rettigheder automatisk. Kun service_role (som scriptet bruger)
+-- må læse og skrive. Den går uden om RLS, men skal stadig have adgang til skema og tabel.
+grant usage on schema rejseplanen to service_role;
+grant all on rejseplanen.train_delays to service_role;
